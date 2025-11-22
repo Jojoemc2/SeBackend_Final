@@ -1,7 +1,7 @@
-const Hospital = require('../models/Hospital');
-const Appointment = require('../models/Appointment');
+const Workspace = require('../models/Workspace');
+const Reservation = require('../models/Reservation');
 
-exports.getHospitals= async (req,res,next) => {
+exports.getWorkspaces= async (req,res,next) => {
     let query;
 
     const reqQuery ={...req.query};
@@ -15,7 +15,7 @@ exports.getHospitals= async (req,res,next) => {
     let queryStr=JSON.stringify(reqQuery);
     queryStr =queryStr.replace(/\b(gt|gte|lt|lte|in)\b/g,match =>`$${match}`);
 
-    query = Hospital.find(JSON.parse(queryStr)).populate('appointments');
+    query = Workspace.find(JSON.parse(queryStr)).populate('reservations');
 
     if(req.query.select){
         const fields=req.query.select.split(',').join(' ');
@@ -35,10 +35,10 @@ exports.getHospitals= async (req,res,next) => {
     const endIndex = page*limit;
 
     try {
-        const total = await Hospital.countDocuments();
+        const total = await Workspace.countDocuments();
         query = query.skip(startIndex).limit(limit);
 
-        const hospitals = await query;
+        const workspaces = await query;
 
         const pagination = {};
         if (endIndex<total){
@@ -56,57 +56,57 @@ exports.getHospitals= async (req,res,next) => {
 
         res.status(200).json({
             success:true,
-            count : hospitals.length,
-            data : hospitals
+            count : workspaces.length,
+            data : workspaces
         })
     } catch (error) {
         res.status(400).json({success:false})
     }
 }
 
-exports.getHospital= async (req,res,next) => {
+exports.getWorkspace= async (req,res,next) => {
     try {
-        const hospital = await Hospital.findById(req.params.id)
-        if(!hospital){
+        const workspace = await Workspace.findById(req.params.id)
+        if(!workspace){
             return res.status(400).json({success:false})
         }
-        res.status(200).json({success : true , data : hospital})
+        res.status(200).json({success : true , data : workspace})
     } catch (error) {
         res.status(400).json({success:false})
     }
 }
 
-exports.createHospital= async (req,res,next) => {
-    const hospital = await Hospital.create(req.body);
+exports.createWorkspace= async (req,res,next) => {
+    const workspace = await Workspace.create(req.body);
     res.status(201).json({
         success: true,
-        data: hospital
+        data: workspace
     });
 }
 
-exports.updateHospital=async (req,res,next) => {
+exports.updateWorkspace=async (req,res,next) => {
     try {
-        const hospital = await Hospital.findByIdAndUpdate(req.params.id , req.body,{
+        const workspace = await Workspace.findByIdAndUpdate(req.params.id , req.body,{
             new : true,
             runValidators :true
         });
-        if(!hospital){
+        if(!workspace){
             return res.status(400).json({success:false})
         }
-        res.status(200).json({success : true , data : hospital})
+        res.status(200).json({success : true , data : workspace})
     } catch (error) {
         res.status(400).json({success:false})
     }
 }
 
-exports.deleteHospital= async (req,res,next) => {
+exports.deleteWorkspace= async (req,res,next) => {
     try {
-        const hospital = await Hospital.findById(req.params.id);
-        if(!hospital){
-            return res.status(404).json({success:false, message:`Hospital not found with id of ${req.params.id}`});
+        const workspace = await Workspace.findById(req.params.id);
+        if(!workspace){
+            return res.status(404).json({success:false, message:`Workspace not found with id of ${req.params.id}`});
         }
-        await Appointment.deleteMany({hospital : req.params.id});
-        await Hospital.deleteOne({ _id : req.params.id});
+        await Reservation.deleteMany({workspace : req.params.id});
+        await Workspace.deleteOne({ _id : req.params.id});
         res.status(200).json({success : true , data : {}})
     } catch (error) {
         res.status(400).json({success:false})
